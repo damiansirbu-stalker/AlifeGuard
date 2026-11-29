@@ -6,20 +6,17 @@
     Attachments you hand a stalker stay on him, the guards cost less on busy levels, an offline cull crash is gone, and the mod checks for updates.
 
   Offline Guard
-    - Fixed a rare crash when X-Ray gave a wiped squad's id to another object while a cull pass was still running.
+    - Fixed the offline cull to stay safe when X-Ray gives a wiped squad's id to another object during a pass.
 
   Smart Sanitizer
-    - Changed the repair of a corrupted respawn counter from 0 to the smart terrain's real count of live squads.
-      A reset to 0 let the surviving squads drive the counter negative again on their next death, and the smart kept spawning squads without limit every few minutes.
-      The repair ends that runaway on the next pass. Squads already spawned stay, and the population guards cull them over time.
+    - Changed the repair of a corrupted respawn counter to the smart terrain's real count of live squads, which ends a smart that spawns squads without limit.
+      Squads already spawned stay, and the population guards cull them over time.
 
   Inventory Guard
-    - Fixed a scope or silencer you handed to a stalker vanishing when he carried a spare gun. Attachments counted against the spare weapon cap, and now have a separate cap of 2.
-    - Changed the cull to keep the scope or silencer that fits a stalker's pistol or rifle, apart from his 2 spares.
-    - Fixed a stalker hoarding without limit when his first 40 items were all within the caps. The cull only looked at those 40, and loot he picked up after them was never counted.
-      Each visit now counts his whole inventory and removes up to 25 surplus items, and the next visit carries on until he is down to the policy.
+    - Changed attachments to a separate cap of 2. A scope or silencer you hand a stalker now stays on him, and the cull keeps the one that fits his pistol or rifle.
+    - Changed Inventory Guard to count a stalker's whole inventory. A hoarder now loses up to 25 surplus items a visit until he is down to the policy.
     - Added a warning in the log for a stalker carrying more than 100 items.
-    - Fixed Inventory Guard skipping its first trims in a new game.
+    - Fixed Inventory Guard to trim from the first cycle of a new game.
     - Removed the NPCs per frame setting. Inventory Guard always trims one stalker per frame, and a cycle never stacks trims into one frame.
     - Added Offline cleaner. Off stops vanilla's cleaner from deleting everything but the weapons, ammo, grenades and artefacts of stalkers on other maps. They keep their medkits, food and gear.
       Vanilla keeps it as it was. On Off, the vanilla clean still runs when the game nears its object limit.
