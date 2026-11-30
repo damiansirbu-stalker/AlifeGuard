@@ -2,14 +2,13 @@
   More performance, less risk of the 65k crash, and self-repairing respawns
     Inventory Guard now counts a stalker's whole inventory. Hoarding stays bounded, and long saves stay further from the 65k object crash.
     Smart Sanitizer repairs a corrupted respawn counter to the number of squads alive, which ends a runaway respawn on the next pass.
-    Other things you will notice. A new Offline cleaner setting can stop vanilla from emptying the bags of stalkers on other maps.
-    Attachments you hand a stalker stay on him, the guards cost less on busy levels, an offline cull crash is gone, and the mod checks for updates.
+    Other things you will notice. An Offline cleaner setting, attachments that stay on a stalker, cheaper guards on busy levels, a safer offline cull and an update check.
 
   Offline Guard
     - Fixed the offline cull to stay safe when X-Ray gives a wiped squad's id to another object during a pass.
 
   Smart Sanitizer
-    - Changed the repair of a corrupted respawn counter to the smart terrain's real count of live squads, which ends a smart that spawns squads without limit.
+    - Changed the repair of a corrupted respawn counter to the smart terrain's real count of live squads, which stops a smart terrain from spawning squads without limit.
       Squads already spawned stay, and the population guards cull them over time.
 
   Inventory Guard
