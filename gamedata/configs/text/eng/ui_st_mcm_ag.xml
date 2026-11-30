@@ -189,7 +189,7 @@
         <text>Offline cleaner</text>
     </string>
     <string id="ui_mcm_ag_inventory_guard_offline_cleaner_desc">
-        <text>Vanilla deletes everything but the weapons, ammo, grenades, artefacts and quest items of stalkers on other maps when you load a save, every few in-game days, and trims their spare ammo. AlifeGuard cleans on the same days, stalker by stalker, and trims only their medicine, food and spare gear to the Inventory Guard limits, and their weapons and armor stay. Off lets them keep what they carry, and near the object limit the vanilla clean always runs.</text>
+        <text>Vanilla deletes everything but the weapons, ammo, grenades, artefacts and quest items of stalkers on other maps when you load a save, every few in-game days, and trims their spare ammo. AlifeGuard cleans on the same days, stalker by stalker, and trims only their medicine, food and spare gear to the Inventory Guard limits, and their weapons and armor stay, though a hoarder who does not lead his squad is removed with his bag. Off lets them keep what they carry, and near the object limit the vanilla clean always runs.</text>
     </string>
     <string id="ag_inventory_guard_offline_cleaner_lst_vanilla">
         <text>Vanilla</text>
