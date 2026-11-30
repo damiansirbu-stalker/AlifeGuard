@@ -4,6 +4,9 @@
     Smart Sanitizer repairs a corrupted respawn counter to the number of squads alive, which ends a runaway respawn on the next pass.
     Other things you will notice. An Offline cleaner with a gentler AlifeGuard trim, attachments that stay on a stalker, cheaper guards on busy levels, a safer offline cull and an update check.
 
+  Online Guard
+    - Changed Online Guard and Offline Guard to keep a stalker that a task or another mod marks to keep, as vanilla does with bodies.
+
   Offline Guard
     - Fixed the offline cull to stay safe when X-Ray gives a wiped squad's id to another object during a pass.
 
@@ -19,9 +22,11 @@
     - Removed the NPCs per frame setting. Inventory Guard always trims one stalker per frame, and a cycle never stacks trims into one frame.
     - Added Offline cleaner, for stalkers on other maps. Vanilla keeps deleting everything but their weapons, ammo, grenades and artefacts.
       AlifeGuard trims only their medicine, food and spare gear to the Inventory Guard limits, stalker by stalker, and their weapons and armor stay. Off lets them keep everything.
+      On AlifeGuard, a hoarder who is not his squad's leader and carries no quest item is removed with his bag. Anyone else is trimmed instead.
     - Added object limit protection. As the game nears its object limit, every stalker near you is trimmed on each pass, stalkers on other maps get the vanilla clean, and your PDA warns you once.
 
   Development
+    - Fixed Reset to defaults to apply to every guard at once, without a save load.
     - Added an update check. The mod asks GitHub for a newer release and shows it at the foot of the MCM page and in a daily PDA message.
       Check for update on the Development page asks right away.
 

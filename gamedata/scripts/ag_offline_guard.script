@@ -14,6 +14,8 @@ local _null_trace = xtrace.new_if(false)
 local SWEEP_BATCH = 25
 local LOG_FLOOR_FRACTION = 0.5
 local INVALID_SMART = 65535
+-- The flag a task or script sets on an NPC it tracks; vanilla's body releaser keeps him too (release_body_manager.script:105).
+local DONT_RELEASE = "dont_release"
 local DESPAWN_JOB = "ag_despawn"
 local TIME_EVENT_ID = "ag_offline_guard"
 local TIME_EVENT_ACTION = "density_sweep"
@@ -151,6 +153,7 @@ local function _release_offline_member(member_id, commander_id)
     if not se then return false end
     if se.online then return false end
     if xcreature.is_unscriptable_se(se) then _cull_stats.named = _cull_stats.named + 1; return false end
+    if se_load_var(member_id, "", DONT_RELEASE) then _cull_stats.named = _cull_stats.named + 1; return false end
     local smart_id = se:smart_terrain_id()
     if smart_id and smart_id ~= INVALID_SMART then
         local smart = xobject.get_se(smart_id)
@@ -284,8 +287,20 @@ function on_option_change()
     load_config()
 end
 
+--- Release one offline hoarder through the offline cull's path: never a commander, a named NPC, or a member of a lone, online or protected squad.
+--- Called by the Inventory Guard's offline pass; releasing the stalker releases his bag with him.
+--- @return boolean released
+function release_hoarder(npc_id)
+    local se = xobject.get_se(npc_id)
+    if not se or se.online then return false end
+    local squad = _find_cullable_squad(se.group_id)
+    if not xsquad.is_squad(squad) then return false end
+    return (_release_offline_member(npc_id, squad:commander_id()))
+end
+
 function on_game_start()
     load_config()
     RegisterScriptCallback("on_option_change", on_option_change)
+    RegisterScriptCallback("mcm_option_restore_default", on_option_change)
     CreateTimeEvent(TIME_EVENT_ID, TIME_EVENT_ACTION, cfg.density_interval, _update_density)
 end

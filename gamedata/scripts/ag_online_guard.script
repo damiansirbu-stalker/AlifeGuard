@@ -15,6 +15,8 @@ local level_load_time = 0
 local LEVEL_LOAD_GRACE_PERIOD = 30
 local PROTECTION_TTL = 120
 local INVALID_GROUP = 65535
+-- The flag a task or script sets on an NPC it tracks; vanilla's body releaser keeps him too (release_body_manager.script:105).
+local DONT_RELEASE = "dont_release"
 local DESPAWN_JOB = "ag_despawn"
 local CLEANUP_SOUND = "ambient\\radar_1"
 
@@ -202,6 +204,7 @@ local function _collect_entity(obj, id, ctx)
         return
     end
     if xcreature.is_unscriptable(obj) then stats.protected = stats.protected + 1; return end
+    if se_load_var(id, "", DONT_RELEASE) then stats.protected = stats.protected + 1; return end
 
     rec.removable[#rec.removable + 1] = _build_entry(id, dist_sq, obj_is_stalker, obj)
 end
@@ -346,5 +349,6 @@ function on_game_start()
 
     RegisterScriptCallback("actor_on_update", actor_on_update)
     RegisterScriptCallback("on_option_change", on_option_change)
+    RegisterScriptCallback("mcm_option_restore_default", on_option_change)
     RegisterScriptCallback("actor_on_first_update", on_actor_first_update)
 end

@@ -20,20 +20,22 @@ local UPDATE_INTERVAL_SEC = 30
 -- Walk bound and per-visit release budget, the two halves of the single-frame cost ceiling. Rationale: architecture.md "Frame-cost cap".
 local MAX_SCAN_ITEMS = 400
 local MAX_RELEASES = 25
--- Past every policy cap together plus equipped and untouchable items; logged once per NPC per session.
-local HOARD_WARN_ITEMS = 100
+-- Past every policy cap together plus equipped and untouchable items: logged once per NPC per session online, released offline.
+local HOARD_ITEMS = 100
 
 -- Offline cleaner choices, the MCM list values, and the queue of the alifeguard choice.
 local OFFLINE_CLEANER = { VANILLA = "vanilla", OFF = "off", ALIFEGUARD = "alifeguard" }
 local OFFLINE_QUEUE = "ag_inventory_guard_offline"
 -- Categories the offline pass never counts: equipped state is not visible offline, and ammo keeps vanilla's one-box cut.
-local OFFLINE_KEPT = { untouchable = true, weapon = true, outfit = true, helmet = true, ammo_not_equipped = true, money = true }
+local UNTOUCHABLE = "untouchable"
+local OFFLINE_KEPT = { [UNTOUCHABLE] = true, weapon = true, outfit = true, helmet = true, ammo_not_equipped = true, money = true }
 
 local ID_CRITICAL_MSG = "st_ag_id_critical"
 
 local CALLBACK = {
     ACTOR_ON_FIRST_UPDATE = "actor_on_first_update",
     ON_OPTION_CHANGE      = "on_option_change",
+    MCM_OPTION_RESTORE_DEFAULT = "mcm_option_restore_default",
     ACTOR_ON_UPDATE       = "actor_on_update",
     NPC_ON_NET_DESTROY    = "npc_on_net_destroy",
 }
@@ -45,7 +47,7 @@ local _dbg = false
 local _last_scan_game_sec = {}
 -- Never-scanned default: clears any cooldown, including the first scan_cooldown_h of a new game when game-seconds are still small.
 local NEVER_SCANNED = -math.huge
--- NPCs already reported over HOARD_WARN_ITEMS this session.
+-- NPCs already reported over HOARD_ITEMS this session.
 local _hoard_warned = {}
 -- Vanilla's clean_npc_inv as captured at on_game_start, and the once-per-frame ID pressure read.
 local _clean_npc_inv_vanilla
@@ -125,17 +127,36 @@ local function _is_offline_surplus(id, counts)
     return count > OFFLINE_RULES[key].max
 end
 
+-- True when a bag holds an item no release may take: a quest or animation item, or one with a story id.
+local function _has_kept_item(children)
+    for index = 1, #children do
+        local id = children[index]
+        if xobject.is_story(id) then return true end
+        local se_item = xobject.get_se(id)
+        if se_item and xinventory.get_section_category(se_item:section_name()) == UNTOUCHABLE then return true end
+    end
+    return false
+end
+
 -- Trim one offline stalker to [ag_inventory_policy_offline], then vanilla's ammo cut; true on every path, so xslice drops the id.
+-- A hoarder past HOARD_ITEMS is released with his bag instead, unless his bag holds a quest item or the Offline Guard keeps him.
 local function _apply_offline_policy(npc_id)
     local se_npc = xobject.get_se(npc_id)
     if not se_npc or se_npc.online or not IsStalker(nil, se_npc:clsid()) or not se_npc:alive() then return true end
     local timer = xprofiler.new_if(_dbg):start()
+    local children = {}
+    for id in alife():get_children(se_npc) do children[#children + 1] = id end
+    if #children > HOARD_ITEMS and not _has_kept_item(children) and ag_offline_guard.release_hoarder(npc_id) then
+        timer:stop()
+        log.info("[HOARD] released offline npc=%d items=%d [%.3fms]", npc_id, #children, timer:get_ms())
+        return true
+    end
     local counts = {}
     local released = 0
-    for id in alife():get_children(se_npc) do
+    for index = 1, #children do
         if released >= MAX_RELEASES then break end
-        if _is_offline_surplus(id, counts) then
-            xinventory.release_item_id(id)
+        if _is_offline_surplus(children[index], counts) then
+            xinventory.release_item_id(children[index])
             released = released + 1
         end
     end
@@ -357,7 +378,7 @@ function apply_policy(npc, opts)
     }
 
     local item_count = npc:object_count()
-    if item_count > HOARD_WARN_ITEMS and not _hoard_warned[npc_id] then
+    if item_count > HOARD_ITEMS and not _hoard_warned[npc_id] then
         _hoard_warned[npc_id] = true
         local section = npc:section()
         log.warn("[HOARD] npc=%d section=%s items=%d", npc_id, section, item_count)
@@ -395,6 +416,7 @@ function on_game_start()
     log.info("[INSTALL] ag_inventory_guard scanner armed")
     RegisterScriptCallback(CALLBACK.ACTOR_ON_FIRST_UPDATE, _update_log_level)
     RegisterScriptCallback(CALLBACK.ON_OPTION_CHANGE, _update_log_level)
+    RegisterScriptCallback(CALLBACK.MCM_OPTION_RESTORE_DEFAULT, _update_log_level)
     RegisterScriptCallback(CALLBACK.ACTOR_ON_UPDATE, _on_actor_update)
     RegisterScriptCallback(CALLBACK.NPC_ON_NET_DESTROY, _on_npc_net_destroy)
 end

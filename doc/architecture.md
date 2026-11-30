@@ -118,6 +118,7 @@ Turned off, scripted squads become cullable again, deprioritized to tier 2 or 4 
 
 After the squad-level check passes, each non-commander member is checked individually. This catches named NPCs (traders, mechanics, guides) who are not the squad commander.
 It uses a weak-key cache for the session lifetime and costs 0 luabind on a hit.
+A member carrying the `dont_release` save flag is kept too, online and offline: a task or another mod sets it on an NPC it tracks, and vanilla's body releaser honors it (`release_body_manager.script:105`). The read is `se_load_var`, a pure Lua table lookup.
 
 ---
 
@@ -516,6 +517,8 @@ Vanilla's pass calls `clean_npc_inv` by bare name (`:58`), and a bare name resol
 - `alifeguard` queues the stalker's id instead. The next frame `_on_actor_update` hands the queue to xslice `ag_inventory_guard_offline`, one stalker per frame, since xslice fixes a queue's length at start and vanilla's pass calls the wrapper for every stalker inside one frame.
   `_apply_offline_policy` resolves the stalker fresh (gone, online or dead returns), walks `alife():get_children` and counts each item under its key in `[ag_inventory_policy_offline]`, releasing every item past its cap through `xinventory.release_item_id`, at most `MAX_RELEASES` per stalker.
   It then calls vanilla's `item_weapon.remove_extra_ammo`, which keeps one ammo box per section. Weapons, outfits, helmets, ammo, money, quest items and story-id items are never counted, since an offline server object shows no equipped slot.
+  A hoarder carrying more than `HOARD_ITEMS` (100) and no quest, animation or story-id item goes to `ag_offline_guard.release_hoarder` first, the offline cull's own path: `_find_cullable_squad` refuses a lone, online, companion or protected squad, and `_release_offline_member` refuses the commander and a named NPC, then detaches him from his smart and releases him.
+  Releasing a stalker releases his bag with him (`alife_simulator_base.cpp`, children first). A kept hoarder, such as a commander, is trimmed like any other stalker, 25 items per visit.
 - `off` returns before it.
 - A critical ID count (below) runs vanilla's emergency clean under every choice. Off also skips the ammo cut, which runs inside `clean_npc_inv`.
 - `_is_id_pressure` reads the tier once per frame, keyed by `time_global()`. On an exe without `object_count` it falls back to `alife_on_limit()`, which on the modded exes walks every server object once past 64000 (`_g_patches.script`).
@@ -548,15 +551,15 @@ Vanilla's pass calls `clean_npc_inv` by bare name (`:58`), and a bare name resol
 
 | File | Lines | Purpose |
 |---|---|---|
-| ag_online_guard.script | 350 | Online Guard: collection, squad grouping, protection, frame-spread release, PDA notify, orchestration |
-| ag_offline_guard.script | 291 | Offline Guard: offline density scan per switch_distance cell, per-cell offline cull |
+| ag_online_guard.script | 351 | Online Guard: collection, squad grouping, protection, frame-spread release, PDA notify, orchestration |
+| ag_offline_guard.script | 303 | Offline Guard: offline density scan per switch_distance cell, per-cell offline cull, public `release_hoarder` for the offline pass |
 | ag_queue.script | 133 | Release-queue strategy: 4 priority tiers, round-robin/linear fairness fill (pure Lua) |
-| ag_smart_sanitizer.script | 121 | Smart Sanitizer: repairs corrupted already_spawned respawn counters to the live count |
-| ag_inventory_guard.script | 400 | Inventory Guard: online inventory scanner, public `apply_policy`, xslice scheduler with per-NPC cooldown, full-bag walk with a per-visit release budget, ID budget response, Offline cleaner decorator over vanilla `clean_npc_inv` with the frame-spread AlifeGuard choice |
-| ag_mcm.script | 213 | MCM defaults, UI definition, button handlers |
+| ag_smart_sanitizer.script | 122 | Smart Sanitizer: repairs corrupted already_spawned respawn counters to the live count |
+| ag_inventory_guard.script | 422 | Inventory Guard: online inventory scanner, public `apply_policy`, xslice scheduler with per-NPC cooldown, full-bag walk with a per-visit release budget, ID budget response, Offline cleaner decorator over vanilla `clean_npc_inv` with the frame-spread AlifeGuard choice |
+| ag_mcm.script | 191 | MCM defaults, UI definition, button handlers (reset through xmcm) |
 | _ag_manifest.script | 8 | Identity data: name, version, required xlibs, moddb page |
 | _ag_init.script | 193 | xlibs + modded-exes/AOEngine dependency gate, platform status footer, update check |
-| ag_test.script | 783 | Dormant console tooling: offline-guard load/conformity driver, Inventory Guard flow + release-budget tests, and run_torture (toggle loop spawning squads online+offline and flooding/trimming every 5 seconds under a 50,000-object ceiling, exercising every guard under sustained load. Toggle off to tear down) |
+| ag_test.script | 780 | Dormant console tooling: offline-guard load/conformity driver, Inventory Guard flow + release-budget tests, and run_torture (toggle loop spawning squads online+offline and flooding/trimming every 5 seconds until the object count reaches the pressure tier (`xobject.get_id_tier`), exercising every guard under sustained load. Toggle off to tear down) |
 
 Config: `gamedata/configs/alifeguard/ag_inventory_policy.ltx` holds the Inventory Guard per-category ceilings, `[ag_inventory_policy]` online and `[ag_inventory_policy_offline]` for the Offline cleaner's AlifeGuard choice (DLTX-overridable).
 
@@ -587,3 +590,5 @@ Config: `gamedata/configs/alifeguard/ag_inventory_policy.ltx` holds the Inventor
 | scan_cooldown_h | 12 | Per-NPC rescan cooldown in game-hours (1-72) |
 | offline_cleaner | vanilla | Stalkers on other maps get vanilla's clean (vanilla), a frame-spread trim to `[ag_inventory_policy_offline]` (alifeguard), or none (off); vanilla's runs under every choice when the ID count is critical |
 | log_level | WARN | Logger verbosity (ERROR/WARN/INFO/DEBUG) |
+
+Reset to defaults is xmcm's `reset` (`xmcm.create_config`): it writes every default, reloads `ag_mcm.cfg` and sends `mcm_option_restore_default`, which every guard handles like `on_option_change`, so each guard's own settings copy follows at once.

@@ -2,7 +2,7 @@
 
 local pairs, type, string, tostring = pairs, type, string, tostring
 local clock, RegisterScriptCallback = os.clock, RegisterScriptCallback
-local xlog, xprofiler = xlog, xprofiler
+local xlog, xprofiler, xsquad = xlog, xprofiler, xsquad
 
 local log = xlog.get_logger("AG.SANITIZE", { outfile = "alifeguard.log" })
 local _dbg = false
@@ -118,4 +118,5 @@ function on_game_start()
     RegisterScriptCallback("actor_on_update", actor_on_update)
     RegisterScriptCallback("actor_on_reinit", actor_on_reinit)
     RegisterScriptCallback("on_option_change", on_option_change)
+    RegisterScriptCallback("mcm_option_restore_default", on_option_change)
 end

@@ -9,7 +9,7 @@ local IsStalker, level, alife_release_id = IsStalker, level, alife_release_id
 local pairs, math_floor, string_format, tostring = pairs, math.floor, string.format, tostring
 local alife_object, alife, game_graph = alife_object, alife, game_graph
 local get_story_id = get_object_story_id
-local xlog, xsquad, xlevel, xdata = xlog, xsquad, xlevel, xdata
+local xlog, xsquad, xlevel, xdata, xobject = xlog, xsquad, xlevel, xdata, xobject
 
 local log = xlog.get_logger("AG.TEST", { outfile = "alifeguard.log" })
 
@@ -22,8 +22,6 @@ local MOD = "alifeguard"
 local AMMO_NOT_EQUIPPED = "ammo_not_equipped"
 -- Mirrors MAX_RELEASES, the per-visit release budget in ag_inventory_guard.script (local constant there).
 local INV_RELEASE_BUDGET = 25
--- Torture floods stop at the AlifePlus test driver's object ceiling (ap_ext_test POP_ALIFE_CEILING), below the 65535 ID limit.
-local TORTURE_ALIFE_CEILING = 50000
 -- Bound on the trim passes run_sanitization_test makes before it asserts; each pass releases at most INV_RELEASE_BUDGET.
 local INV_TRIM_PASSES = 10
 -- One trim per second: an online release lands as a destroy event after the frame, so a same-frame pass re-releases the last pass's items.
@@ -493,11 +491,10 @@ local function _run_flood_npc(npc_id)
     return res.dt_ms, res.released >= INV_RELEASE_BUDGET
 end
 
--- True while the server object count is under the flood ceiling; exes without object_count never stop the flood.
+-- True while the object count is below the pressure tier (xobject.get_id_tier); exes without object_count never stop the flood.
 local function _is_under_ceiling()
-    local sim = alife()
-    if type(sim.object_count) ~= "function" then return true end
-    return sim:object_count() < TORTURE_ALIFE_CEILING
+    local tier = xobject.get_id_tier()
+    return not tier or tier == xobject.ID_TIER.NORMAL
 end
 
 -- One tick of inventory pressure: flood + trim every online eligible stalker, sampling the worst trim cost and budget hits.
