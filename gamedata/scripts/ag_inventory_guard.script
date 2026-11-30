@@ -2,12 +2,14 @@
 
 local table_sort, os_clock, next, tostring = table.sort, os.clock, next, tostring
 local xlog, xprofiler, xslice, xcreature, xtime, xinventory, xsmart, xobject = xlog, xprofiler, xslice, xcreature, xtime, xinventory, xsmart, xobject
-local IsStalker, RegisterScriptCallback, time_global, type = IsStalker, RegisterScriptCallback, time_global, type
+local IsStalker, RegisterScriptCallback, time_global, type, alife = IsStalker, RegisterScriptCallback, time_global, type, alife
 
 -- LTX policy loaded at on_game_start via xinventory.load_policy; shape and backstop per ag_inventory_policy.ltx header.
 local POLICY_PATH    = "alifeguard\\ag_inventory_policy.ltx"
 local POLICY_SECTION = "ag_inventory_policy"
+local POLICY_SECTION_OFFLINE = "ag_inventory_policy_offline"
 local INVENTORY_POLICY = nil
+local OFFLINE_RULES = nil
 
 -- Scheduler.
 local SCAN_QUEUE = "ag_inventory_guard_scan"
@@ -21,8 +23,13 @@ local MAX_RELEASES = 25
 -- Past every policy cap together plus equipped and untouchable items; logged once per NPC per session.
 local HOARD_WARN_ITEMS = 100
 
--- Offline cleaner choices, the MCM list values.
-local OFFLINE_CLEANER = { VANILLA = "vanilla", OFF = "off" }
+-- Offline cleaner choices, the MCM list values, and the queue of the alifeguard choice.
+local OFFLINE_CLEANER = { VANILLA = "vanilla", OFF = "off", ALIFEGUARD = "alifeguard" }
+local OFFLINE_QUEUE = "ag_inventory_guard_offline"
+-- Categories the offline pass never counts: equipped state is not visible offline, and ammo keeps vanilla's one-box cut.
+local OFFLINE_KEPT = { untouchable = true, weapon = true, outfit = true, helmet = true, ammo_not_equipped = true, money = true }
+
+local ID_CRITICAL_MSG = "st_ag_id_critical"
 
 local CALLBACK = {
     ACTOR_ON_FIRST_UPDATE = "actor_on_first_update",
@@ -44,6 +51,10 @@ local _hoard_warned = {}
 local _clean_npc_inv_vanilla
 local _pressure_frame_ms = -1
 local _is_pressure = false
+-- Stalker ids vanilla's pass handed to the alifeguard choice this frame, drained by OFFLINE_QUEUE from the next frame.
+local _offline_pending = {}
+-- The critical-tier PDA warning, once per session.
+local _id_warned = false
 
 -- Cycle state. Reset per cycle in _start_cycle.
 local _cycle_id = 0
@@ -54,8 +65,10 @@ local _last_update = 0
 
 -- Load policy at on_game_start; missing file or section yields empty rules so apply_policy no-ops cleanly.
 local function _load_policy()
-    local block = xinventory.load_policy(POLICY_PATH, { POLICY_SECTION })[POLICY_SECTION]
+    local blocks = xinventory.load_policy(POLICY_PATH, { POLICY_SECTION, POLICY_SECTION_OFFLINE })
+    local block = blocks[POLICY_SECTION]
     INVENTORY_POLICY = { entries = block.entries, rules = block.rules }
+    OFFLINE_RULES = blocks[POLICY_SECTION_OFFLINE].rules
 end
 
 local function _get_cfg()
@@ -78,23 +91,79 @@ local function _get_offline_cleaner()
     return mcm and mcm.offline_cleaner or OFFLINE_CLEANER.VANILLA
 end
 
--- alife_on_limit once per frame: the modded exes walk every server object inside it past their threshold.
+-- The critical ID tier once per frame; on an exe without object_count, alife_on_limit, which walks every server object past its threshold.
 local function _is_id_pressure()
     local now = time_global()
     if now ~= _pressure_frame_ms then
         _pressure_frame_ms = now
-        _is_pressure = alife_on_limit()
+        local tier = xobject.get_id_tier()
+        if tier then
+            _is_pressure = tier == xobject.ID_TIER.CRITICAL
+        else
+            _is_pressure = alife_on_limit()
+        end
     end
     return _is_pressure
 end
 
--- Vanilla's offline inventory clean, skipped while the Offline cleaner is off unless the ID count is critical.
+-- Offline policy key for a section: the section when the block names it, else its category; nil keeps the item.
+local function _get_offline_key(sec)
+    if OFFLINE_RULES[sec] then return sec end
+    local category = xinventory.get_section_category(sec)
+    if OFFLINE_KEPT[category] or not OFFLINE_RULES[category] then return nil end
+    return category
+end
+
+-- True when a carried item is past its offline cap, counting it under its policy key.
+local function _is_offline_surplus(id, counts)
+    local se_item = xobject.get_se(id)
+    if not se_item or xobject.is_story(id) then return false end
+    local key = _get_offline_key(se_item:section_name())
+    if not key then return false end
+    local count = (counts[key] or 0) + 1
+    counts[key] = count
+    return count > OFFLINE_RULES[key].max
+end
+
+-- Trim one offline stalker to [ag_inventory_policy_offline], then vanilla's ammo cut; true on every path, so xslice drops the id.
+local function _apply_offline_policy(npc_id)
+    local se_npc = xobject.get_se(npc_id)
+    if not se_npc or se_npc.online or not IsStalker(nil, se_npc:clsid()) or not se_npc:alive() then return true end
+    local timer = xprofiler.new_if(_dbg):start()
+    local counts = {}
+    local released = 0
+    for id in alife():get_children(se_npc) do
+        if released >= MAX_RELEASES then break end
+        if _is_offline_surplus(id, counts) then
+            xinventory.release_item_id(id)
+            released = released + 1
+        end
+    end
+    item_weapon.remove_extra_ammo(npc_id)
+    timer:stop()
+    if _dbg then log.debug("[OFFLINE] npc=%d released=%d dt=%.3fms", npc_id, released, timer:get_ms()) end
+    return true
+end
+
+-- Hand the stalkers vanilla's pass queued last frame to OFFLINE_QUEUE, one per frame.
+local function _start_offline_queue()
+    local ids = _offline_pending
+    _offline_pending = {}
+    if _dbg then log.debug("[OFFLINE] queue npcs=%d", #ids) end
+    xslice.start(OFFLINE_QUEUE, ids, { step = 1, func = _apply_offline_policy })
+end
+
+-- Vanilla's offline inventory clean, routed by the Offline cleaner choice; a critical ID count always runs vanilla's.
 local function _apply_offline_cleaner(se_npc)
-    if _get_offline_cleaner() == OFFLINE_CLEANER.OFF and not _is_id_pressure() then
-        if _dbg then log.debug("[CLEANER] skip npc=%d", se_npc and se_npc.id or -1) end
+    local choice = _get_offline_cleaner()
+    if choice == OFFLINE_CLEANER.VANILLA or _is_id_pressure() then
+        return _clean_npc_inv_vanilla(se_npc)
+    end
+    if choice == OFFLINE_CLEANER.ALIFEGUARD and se_npc then
+        _offline_pending[#_offline_pending + 1] = se_npc.id
         return
     end
-    return _clean_npc_inv_vanilla(se_npc)
+    if _dbg then log.debug("[CLEANER] skip npc=%d", se_npc and se_npc.id or -1) end
 end
 
 local function _register_offline_cleaner()
@@ -190,11 +259,28 @@ local function _run_npc(npc_id)
     return true
 end
 
+-- One PDA warning per session once the object count reaches the critical tier.
+local function _show_id_critical(count)
+    if _id_warned or not (db and db.actor) then return end
+    _id_warned = true
+    log.warn("[ID] critical objects=%d", count)
+    news_manager.send_tip(db.actor, game.translate_string(ID_CRITICAL_MSG), nil, nil, 10000)
+end
+
+-- The scan cooldown, 0 while the object count is at pressure or above so every stalker is trimmed each cycle.
+local function _get_cycle_cooldown_sec()
+    local tier, count = xobject.get_id_tier()
+    if not tier or tier == xobject.ID_TIER.NORMAL then return _get_cooldown_sec() end
+    if tier == xobject.ID_TIER.CRITICAL then _show_id_critical(count) end
+    if _dbg then log.debug("[ID] tier=%s objects=%d cooldown=0", tier, count) end
+    return 0
+end
+
 local function _start_cycle()
     if not _is_enabled() then return end
     if xslice.is_active(SCAN_QUEUE) then return end
 
-    local picks, ps = _select_eligible(_get_cooldown_sec())
+    local picks, ps = _select_eligible(_get_cycle_cooldown_sec())
 
     if _dbg then
         log.debug("[PICK] online=%d eligible=%d picked=%d (skip: actor=%d nonstalker=%d dead=%d unscriptable=%d service_npc=%d cooldown=%d no_se=%d) dt=%.2fms",
@@ -222,6 +308,7 @@ local function _start_cycle()
 end
 
 local function _on_actor_update()
+    if _offline_pending[1] and not xslice.is_active(OFFLINE_QUEUE) then _start_offline_queue() end
     if not _is_enabled() then return end
     if xslice.is_active(SCAN_QUEUE) then return end
     local now = os_clock()
@@ -301,6 +388,8 @@ function on_game_start()
     _last_update = 0
     _last_scan_game_sec = {}
     _hoard_warned = {}
+    _offline_pending = {}
+    _id_warned = false
     _load_policy()
     _register_offline_cleaner()
     log.info("[INSTALL] ag_inventory_guard scanner armed")

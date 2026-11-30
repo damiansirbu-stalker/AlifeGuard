@@ -183,16 +183,19 @@
         <text>Per-NPC rescan cooldown (game hours)</text>
     </string>
     <string id="ui_mcm_ag_inventory_guard_scan_cooldown_h_desc">
-        <text>How many game hours before a trimmed stalker is checked again. One still carrying too much is checked again on the next pass.</text>
+        <text>How many game hours before a trimmed stalker is checked again. One still carrying too much is checked again on the next pass, and so is every stalker while the game nears its object limit.</text>
     </string>
     <string id="ui_mcm_ag_inventory_guard_offline_cleaner">
         <text>Offline cleaner</text>
     </string>
     <string id="ui_mcm_ag_inventory_guard_offline_cleaner_desc">
-        <text>Vanilla deletes everything but the weapons, ammo, grenades, artefacts and quest items of stalkers on other maps when you load a save, every few in-game days, and trims their spare ammo. Off lets them keep what they carry, except when the game nears its object limit, where the vanilla clean still runs.</text>
+        <text>Vanilla deletes everything but the weapons, ammo, grenades, artefacts and quest items of stalkers on other maps when you load a save, every few in-game days, and trims their spare ammo. AlifeGuard cleans on the same days, stalker by stalker, and trims only their medicine, food and spare gear to the Inventory Guard limits, and their weapons and armor stay. Off lets them keep what they carry, and near the object limit the vanilla clean always runs.</text>
     </string>
     <string id="ag_inventory_guard_offline_cleaner_lst_vanilla">
         <text>Vanilla</text>
+    </string>
+    <string id="ag_inventory_guard_offline_cleaner_lst_alifeguard">
+        <text>AlifeGuard</text>
     </string>
     <string id="ag_inventory_guard_offline_cleaner_lst_off">
         <text>Off</text>
@@ -249,6 +252,9 @@
     </string>
     <string id="st_ag_reset_all_done">
         <text>AlifeGuard: all settings restored to defaults.</text>
+    </string>
+    <string id="st_ag_id_critical">
+        <text>AlifeGuard: the game is near its object limit. Stalkers' gear is trimmed on every pass, and stalkers on other maps get the vanilla clean.</text>
     </string>
 
     <string id="ui_mcm_ag_development_btn_update_check">

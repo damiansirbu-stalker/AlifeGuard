@@ -53,3 +53,32 @@ other             = 3
 ; "money" intentionally absent: cull's on_surplus is release_item, which would destroy
 ; money pile items (kind=i_money pickups). Rare in NPC inventory but safer to leave a
 ; no-rule = keep gap than risk destruction.
+
+; The Offline cleaner's AlifeGuard choice trims stalkers on other maps to this block, one stalker per frame on vanilla's
+; cleaning days. Offline a server object shows no equipped slot, so weapons, outfits and helmets are never counted here, and
+; ammo keeps vanilla's one box per section. A section row overrides its category as above; a key with no row is kept.
+; attachment = 4 is the sum of the online attachment rows (1 + 1 + 2), since offline the fit to his gun is unknown.
+[ag_inventory_policy_offline]
+medkit            = 5
+bandage           = 5
+antirad           = 3
+stim              = 3
+pill              = 3
+food              = 5
+drink             = 3
+grenade           = 3
+grenade_smoke     = 0
+grenade_ammo      = 3
+artefact          = 3
+device            = 1
+device_torch_nv_1 = 1
+device_torch_nv_2 = 1
+device_torch_nv_3 = 1
+af_kevlar         = 1
+af_plates         = 1
+af_kevlar_up      = 1
+af_plates_up      = 1
+fieldcraft_plate_attch = 1
+attachment        = 4
+crafting          = 3
+other             = 3

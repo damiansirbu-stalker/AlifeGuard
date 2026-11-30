@@ -56,7 +56,8 @@ Summary
 - Crowded parts of the map get thinned too, while they are still offline.
 - Every stalker's bag is trimmed to a limit per item type, and the loot can't pile up in the save.
 - If a smart terrain's respawn counter breaks, AlifeGuard sets it back to what is really alive.
-- Vanilla's offline cleaner, which empties the bags of stalkers on other maps, can be switched off.
+- Vanilla's offline cleaner, which empties the bags of stalkers on other maps, can be switched off or swapped for a gentler AlifeGuard trim of their medicine and food.
+- Near the object limit, every stalker's bag is trimmed on each pass, and your PDA warns you once.
 - We leave story and quest squads, companions, traders and task givers alone.
 - We spread all of it over frames through X-Ray's release path, and nothing goes into your save.
 
@@ -90,7 +91,8 @@ In vanilla a long-lived stalker loots every body he passes, for nothing trims hi
 - We trim each nearby stalker's bag to a limit per item type, a few items at a time.
 - We leave him the scope or silencer that fits his gun, and anything a quest needs.
 - Traders, companions and story characters are never trimmed.
-- Offline cleaner: vanilla can keep emptying bags of stalkers on other maps, or you can stop it.
+- Offline cleaner: vanilla can keep emptying the bags of stalkers on other maps, AlifeGuard can trim only their medicine, food and spare gear instead, stalker by stalker, or you can stop it.
+- Near the object limit, we trim nearby stalkers each pass, and far ones get the vanilla clean.
 
 Requirements:
 Anomaly 1.5.3

@@ -304,8 +304,6 @@ The group's `update()` writes through raw `m_members` pointers and the engine ha
 A kept commander keeps `npc_count() > 0`, so `remove_npc` never reaches its squad-deletion branch.
 The squad stays in SIMBOARD, `already_spawned` stays untouched, and there is no respawn feedback.
 
-Full design record with engine citations: `stalker-dev/doc/todo/todo-alifeguard-offline-density.md`.
-
 ---
 
 ## Performance
@@ -515,9 +513,22 @@ The Offline cleaner setting decorates that function. `_register_offline_cleaner`
 Vanilla's pass calls `clean_npc_inv` by bare name (`:58`), and a bare name resolves through the module table, since X-Ray runs every script under `setfenv(1, <namespace table>)` (`script_storage.cpp`, file header). That pass is the only caller in Anomaly, the overlay, and the GAMMA, ZONA and EFP mod lists.
 
 - `vanilla` (default) calls the captured original unchanged.
-- `off` returns before it, unless the ID count is critical: `alife_on_limit()` true runs vanilla's emergency clean anyway. Off also skips the ammo cut, which runs inside `clean_npc_inv`.
-- `_is_id_pressure` reads `alife_on_limit()` once per frame, keyed by `time_global()`. On the modded exes `alife_on_limit()` walks every server object once past 64000 (`_g_patches.script`), and vanilla's pass calls the wrapper once per stalker inside one frame.
-- The setting is read live on every call and is independent of `enabled_inventory`. Vanilla keeps writing `next_clean` under Off, so switching back resumes on its schedule.
+- `alifeguard` queues the stalker's id instead. The next frame `_on_actor_update` hands the queue to xslice `ag_inventory_guard_offline`, one stalker per frame, since xslice fixes a queue's length at start and vanilla's pass calls the wrapper for every stalker inside one frame.
+  `_apply_offline_policy` resolves the stalker fresh (gone, online or dead returns), walks `alife():get_children` and counts each item under its key in `[ag_inventory_policy_offline]`, releasing every item past its cap through `xinventory.release_item_id`, at most `MAX_RELEASES` per stalker.
+  It then calls vanilla's `item_weapon.remove_extra_ammo`, which keeps one ammo box per section. Weapons, outfits, helmets, ammo, money, quest items and story-id items are never counted, since an offline server object shows no equipped slot.
+- `off` returns before it.
+- A critical ID count (below) runs vanilla's emergency clean under every choice. Off also skips the ammo cut, which runs inside `clean_npc_inv`.
+- `_is_id_pressure` reads the tier once per frame, keyed by `time_global()`. On an exe without `object_count` it falls back to `alife_on_limit()`, which on the modded exes walks every server object once past 64000 (`_g_patches.script`).
+- The setting is read live on every call and is independent of `enabled_inventory`. Vanilla keeps writing `next_clean` under every choice, so switching resumes on its schedule.
+  A level change or save load reloads Lua and drops a queue not yet drained; those stalkers wait for vanilla's next pass.
+
+### ID budget
+
+`xobject.get_id_tier()` reads the alife object count in O(1) and names its tier: normal below 50000, pressure from 50000, critical from 58000, nil on an exe without `object_count`.
+- Pressure and critical set the scan cooldown to 0 for the cycle (`_get_cycle_cooldown_sec`), so every online stalker is trimmed each 30 s cycle until he sits at policy.
+  A census under the AlifePlus test driver (2026-11-30) grew the count from 25,434 to 31,854 in 15 minutes, with stalkers near the player reaching 200 items while they sat on the 12 game-hour cooldown.
+- Critical runs vanilla's offline clean under every Offline cleaner choice, and sends one PDA warning per session (`st_ag_id_critical`), independent of the cleanup `pda` toggle.
+- The tier is read once per scan cycle and once per frame inside vanilla's single-frame pass, never on its own timer.
 
 ### Performance (Inventory Guard)
 
@@ -541,13 +552,13 @@ Vanilla's pass calls `clean_npc_inv` by bare name (`:58`), and a bare name resol
 | ag_offline_guard.script | 291 | Offline Guard: offline density scan per switch_distance cell, per-cell offline cull |
 | ag_queue.script | 133 | Release-queue strategy: 4 priority tiers, round-robin/linear fairness fill (pure Lua) |
 | ag_smart_sanitizer.script | 121 | Smart Sanitizer: repairs corrupted already_spawned respawn counters to the live count |
-| ag_inventory_guard.script | 311 | Inventory Guard: online inventory scanner, public `apply_policy`, xslice scheduler with per-NPC cooldown, full-bag walk with a per-visit release budget, Offline cleaner decorator over vanilla `clean_npc_inv` |
-| ag_mcm.script | 212 | MCM defaults, UI definition, button handlers |
+| ag_inventory_guard.script | 400 | Inventory Guard: online inventory scanner, public `apply_policy`, xslice scheduler with per-NPC cooldown, full-bag walk with a per-visit release budget, ID budget response, Offline cleaner decorator over vanilla `clean_npc_inv` with the frame-spread AlifeGuard choice |
+| ag_mcm.script | 213 | MCM defaults, UI definition, button handlers |
 | _ag_manifest.script | 8 | Identity data: name, version, required xlibs, moddb page |
 | _ag_init.script | 193 | xlibs + modded-exes/AOEngine dependency gate, platform status footer, update check |
 | ag_test.script | 783 | Dormant console tooling: offline-guard load/conformity driver, Inventory Guard flow + release-budget tests, and run_torture (toggle loop spawning squads online+offline and flooding/trimming every 5 seconds under a 50,000-object ceiling, exercising every guard under sustained load. Toggle off to tear down) |
 
-Config: `gamedata/configs/alifeguard/ag_inventory_policy.ltx` holds the Inventory Guard per-category ceilings (DLTX-overridable).
+Config: `gamedata/configs/alifeguard/ag_inventory_policy.ltx` holds the Inventory Guard per-category ceilings, `[ag_inventory_policy]` online and `[ag_inventory_policy_offline]` for the Offline cleaner's AlifeGuard choice (DLTX-overridable).
 
 ---
 
@@ -574,5 +585,5 @@ Config: `gamedata/configs/alifeguard/ag_inventory_policy.ltx` holds the Inventor
 | sanitize_interval | 300 | Seconds between periodic sanitizer passes (60-1800) |
 | enabled_inventory | true | Inventory Guard scanner toggle. When off, no scheduler and no trims. |
 | scan_cooldown_h | 12 | Per-NPC rescan cooldown in game-hours (1-72) |
-| offline_cleaner | vanilla | Vanilla's offline inventory cleaner runs (vanilla) or is skipped (off); it runs either way when the ID count is critical |
+| offline_cleaner | vanilla | Stalkers on other maps get vanilla's clean (vanilla), a frame-spread trim to `[ag_inventory_policy_offline]` (alifeguard), or none (off); vanilla's runs under every choice when the ID count is critical |
 | log_level | WARN | Logger verbosity (ERROR/WARN/INFO/DEBUG) |

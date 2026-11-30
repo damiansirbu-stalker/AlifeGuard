@@ -170,6 +170,7 @@ function on_mcm_load()
                     { id = "offline_cleaner", type = "list", val = 0, def = "vanilla",
                         content = {
                             {"vanilla", "vanilla"},
+                            {"alifeguard", "alifeguard"},
                             {"off", "off"},
                         },
                     },
