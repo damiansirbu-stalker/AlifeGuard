@@ -555,7 +555,7 @@ Vanilla's pass calls `clean_npc_inv` by bare name (`:58`), and a bare name resol
 | ag_offline_guard.script | 306 | Offline Guard: offline density scan per switch_distance cell, per-cell offline cull, public `release_hoarder` for the offline pass |
 | ag_queue.script | 133 | Release-queue strategy: 4 priority tiers, round-robin/linear fairness fill (pure Lua) |
 | ag_smart_sanitizer.script | 122 | Smart Sanitizer: repairs corrupted already_spawned respawn counters to the live count |
-| ag_inventory_guard.script | 422 | Inventory Guard: online inventory scanner, public `apply_policy`, xslice scheduler with per-NPC cooldown, full-bag walk with a per-visit release budget, ID budget response, Offline cleaner decorator over vanilla `clean_npc_inv` with the frame-spread AlifeGuard choice |
+| ag_inventory_guard.script | 423 | Inventory Guard: online inventory scanner, public `apply_policy`, xslice scheduler with per-NPC cooldown, full-bag walk with a per-visit release budget, ID budget response, Offline cleaner decorator over vanilla `clean_npc_inv` with the frame-spread AlifeGuard choice |
 | ag_mcm.script | 191 | MCM defaults, UI definition, button handlers (reset through xmcm) |
 | _ag_manifest.script | 8 | Identity data: name, version, required xlibs, moddb page |
 | _ag_init.script | 193 | xlibs + modded-exes/AOEngine dependency gate, platform status footer, update check |

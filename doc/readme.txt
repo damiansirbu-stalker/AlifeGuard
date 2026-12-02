@@ -93,12 +93,12 @@ In vanilla a long-lived stalker loots every body he passes, for nothing trims hi
 - Traders, companions and story characters are never trimmed.
 - Offline cleaner: vanilla can keep emptying the bags of stalkers on other maps, AlifeGuard can trim only their medicine, food and spare gear instead, stalker by stalker, or you can stop it.
 - Near the object limit, we trim nearby stalkers each pass, and far ones get the vanilla clean.
-- On AlifeGuard, a far stalker with a hoard is removed with his bag, unless he leads his squad.
+- On AlifeGuard, a far stalker with a hoard is removed with his bag, unless he leads his squad, carries a quest item or belongs to a protected squad.
 
 Requirements:
 Anomaly 1.5.3
 Modded exes: themrdemonized 20250908 or newer, or AOEngine v0.5.2 or newer. The full feature set needs the latest demonized build. A feature needing a newer one is inactive or reduced on older exes.
-xlibs (https://www.moddb.com/mods/stalker-anomaly/addons/xlibs-1001)
+xlibs 1.10.1 or newer (https://www.moddb.com/mods/stalker-anomaly/addons/xlibs-1001)
 MCM
 
 Update check:
