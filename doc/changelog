@@ -1,4 +1,4 @@
-1.3.3-snapshot
+1.4.0-snapshot
   More performance, less risk of the 65k crash, and self-repairing respawns
     Inventory Guard now counts a stalker's whole inventory, and near the object limit it trims every stalker on each pass. Long saves stay further from the 65k object crash.
     Smart Sanitizer repairs a corrupted respawn counter to the number of squads alive, which ends a runaway respawn on the next pass.
