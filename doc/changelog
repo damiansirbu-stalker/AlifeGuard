@@ -2,9 +2,9 @@
 
 1.4.0
   More performance, less risk of the 65k crash, and self-repairing respawns
+    The mod checks for a newer version on each launch and names it at the foot of the MCM page and in a daily PDA message.
     Inventory Guard now counts a stalker's whole inventory, and near the object limit it trims every stalker on each pass. Long saves stay further from the 65k object crash.
-    Smart Sanitizer repairs a corrupted respawn counter to the number of squads alive, which ends a runaway respawn on the next pass.
-    Other things you will notice. An Offline cleaner with a gentler AlifeGuard trim, attachments that stay on a stalker, cheaper guards on busy levels, a safer offline cull and an update check.
+    Other things you will notice. Smart Sanitizer ends runaway respawns, a gentler AlifeGuard offline trim, attachments that stay on a stalker, cheaper guards and a safer offline cull.
 
   Online Guard
     - Changed Online Guard and Offline Guard to keep a stalker that a task or another mod marks to keep, as vanilla does with bodies.
