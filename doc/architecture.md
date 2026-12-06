@@ -591,4 +591,9 @@ Config: `gamedata/configs/alifeguard/ag_inventory_policy.ltx` holds the Inventor
 | offline_cleaner | vanilla | Stalkers on other maps get vanilla's clean (vanilla), a frame-spread trim to `[ag_inventory_policy_offline]` (alifeguard), or none (off); vanilla's runs under every choice when the ID count is critical |
 | log_level | WARN | Logger verbosity (ERROR/WARN/INFO/DEBUG) |
 
+`alifeguard.log` holds every logger of the mod and the gate's `AlifeGuard`:
+- `AG.ONLINE` (`ag_online_guard`), `AG.OFFLINE` (`ag_offline_guard`), `AG.SANITIZE` (`ag_smart_sanitizer`), `AG.INV` (`ag_inventory_guard`), `AG.TEST` (`ag_test`).
+- Each guard sets its logger to `log_level`, and `ag_inventory_guard` sets the gate's. `AG.TEST` keeps xlog's DEBUG default.
+- A test run of `ag_test` writes its flow to a separate `test_<mod>_<stamp>.log`.
+
 Reset to defaults is xmcm's `reset` (`xmcm.create_config`): it writes every default, reloads `ag_mcm.cfg` and sends `mcm_option_restore_default`, which every guard handles like `on_option_change`, so each guard's own settings copy follows at once.
