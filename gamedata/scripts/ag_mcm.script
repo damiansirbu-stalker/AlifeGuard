@@ -34,6 +34,7 @@ defaults = {
 
     -- Development
     log_level = "WARN",
+    update_check = true,
 }
 
 local RegisterScriptCallback = RegisterScriptCallback
@@ -52,6 +53,7 @@ local _key_to_tab = {
     log_level = "development",
     btn_reset_all = "development",
     btn_update_check = "development",
+    update_check = "development",
 }
 
 local function build_path(key)
@@ -172,6 +174,7 @@ function on_mcm_load()
                             {"DEBUG", "debug"},
                         },
                     },
+                    { id = "update_check", type = "check", val = 1, def = true },
 
                     { id = "div_reset", type = "line" },
                     { id = "warn_reset", type = "desc", text = "ui_mcm_ag_development_reset_warning", clr = {255, 240, 200, 80} },
