@@ -202,7 +202,8 @@ Stale entity IDs (entity died between collection and release): `alife_object(id)
 The source is engine `sim_squad_scripted.script:1028` (squad on_unregister) racing with external despawners, such as Grok's `grok_dynamic_despawner.script:289` calling `alife_release`.
 Two consequences:
 
-1. Save CTD. STATE_Write at `smart_terrain.script:955` casts `num` to `u8`. Negative values produce `CRITICAL ERROR: write u8 (-1)`.
+1. A lost count at save. STATE_Write writes `num` as u8 (`smart_terrain.script:958`), and `w_stpk` writes 0 for a negative value and logs `CRITICAL ERROR: write u8 (-1)` (`utils_data.script:806-812`).
+   The save completes (probe 2026-12-10, library `anomaly/internals/smart-terrain.md`), and the load leaves the counter at 0 below the squads still alive.
 2. Infinite spawn. Respawn gate at `smart_terrain.script:1696` reads `max > num`. Negative `num` makes the comparison always true, so the smart spawns every cycle without bound.
 
 ### How
