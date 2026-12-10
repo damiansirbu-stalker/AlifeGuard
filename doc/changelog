@@ -3,6 +3,12 @@
     - Removed the daily PDA update message. A newer version still shows at the foot of the MCM page.
     - Added Check for updates at launch, on by default. Turned off, the mod sends no update request, and Check for update still asks right away.
 
+  Inventory Guard
+    - Fixed a crash when Inventory Guard removed the gun a stalker had chosen as his best weapon, such as a looted M82 in his bag.
+      Inventory Guard now leaves a stalker's held and chosen gun alone.
+      The crash is in X-Ray. It can keep pointing at the removed gun and read it on the next weapon check.
+      Of the modded exes only 2026.11.09-pre-mt carries X-Ray's fix, and every other one, 2026.11.27 included, can crash.
+
 1.4.0
   More performance, less risk of the 65k crash, and self-repairing respawns
     The mod checks for a newer version on each launch and names it at the foot of the MCM page and in a daily PDA message.
