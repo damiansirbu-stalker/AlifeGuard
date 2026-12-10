@@ -81,7 +81,7 @@ Smart Sanitizer
 
 Smart Sanitizer is how AlifeGuard repairs the respawn counter of a smart terrain.
 In vanilla a respawn counter that goes negative makes its smart terrain spawn without end.
-The next save that holds this counter will crash while writing it out.
+A save writes that counter as 0, and after a load the smart terrain spawns past its limit.
 - A broken counter is set back to the number of squads still alive, at load and every few minutes during play, but we never touch a counter that is healthy.
 
 Inventory Guard
@@ -110,7 +110,7 @@ Compatibility:
 Depends only on xlibs. Install and uninstall mid-save work. Tested: Anomaly 1.5.3, GAMMA, EFP, Zona, Forgotten Zone.
 Drop:
 - Grok's Dynamic Despawner - it releases the population AlifeGuard owns and deletes task stalkers.
-  Its releases can push a smart terrain's spawn count below zero, which crashes the save.
+  Its releases can push a spawn count negative, and that smart terrain then spawns without end.
 - Cypret's SafeSpawn - it force-toggles online switching and sweeps alife on every level change.
   A save while it hides stalkers leaves them 200m under the map.
 Avoid:
