@@ -1,0 +1,5 @@
+summary   A-Life performance and stability for STALKER Anomaly. AlifeGuard caps the online population, thins offline crowds by region, clamps corrupted respawn counters, and bounds NPC inventory, so long saves stay fast and never hit the object-cap crash. Squad-aware despawn, protection intact, balanced culling, engine-native, save-safe.
+motto     none  (Damian 2026-09-19)
+keywords  performance, crash prevention, featherweight, safety, balanced culling, offline cleaning, squad-aware, protection intact  (Damian 2026-11-26)
+essence   Gives you back performance and keeps late-game saves from hitting the 65k object crash, without breaking the simulation. Offline cleaning before you arrive, protection and balance intact, engineered performance.  (Damian 2026-11-26)
+never     a phrase that implies the mod reads or edits a save file; runtime prevention only
