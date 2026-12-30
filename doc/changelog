@@ -3,6 +3,9 @@
     - Removed the daily PDA update message. A newer version still shows at the foot of the MCM page.
     - Added Check for updates at launch, on by default. Turned off, the mod sends no update request, and Check for update still asks right away.
 
+  Online Guard
+    - Changed the Forester to stay protected (needs xlibs 1.10.2).
+
   Inventory Guard
     - Fixed a crash when Inventory Guard removed the gun a stalker had chosen as his best weapon, such as a looted M82 in his bag.
       Inventory Guard now leaves a stalker's held and chosen gun alone.
