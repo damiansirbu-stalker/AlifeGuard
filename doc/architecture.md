@@ -203,7 +203,7 @@ The source is engine `sim_squad_scripted.script:1028` (squad on_unregister) raci
 Two consequences:
 
 1. A lost count at save. STATE_Write writes `num` as u8 (`smart_terrain.script:958`), and `w_stpk` writes 0 for a negative value and logs `CRITICAL ERROR: write u8 (-1)` (`utils_data.script:806-812`).
-   The save completes (probe 2026-12-10, library `anomaly/internals/smart-terrain.md`), and the load leaves the counter at 0 below the squads still alive.
+   The save completes (library `anomaly/internals/smart-terrain.md`), and the load leaves the counter at 0 below the squads still alive.
 2. Infinite spawn. Respawn gate at `smart_terrain.script:1696` reads `max > num`. Negative `num` makes the comparison always true, so the smart spawns every cycle without bound.
 
 ### How
