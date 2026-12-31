@@ -12,6 +12,9 @@
       The crash is in X-Ray. It can keep pointing at the removed gun and read it on the next weapon check.
       The modded exes from 2026.12.19 carry X-Ray's fix, and older stable ones, 2026.11.27 included, can crash.
 
+  MCM
+    - Fixed a changed MCM option taking effect only at the next change in the parts of the mod that react to it at once (needs xlibs 1.10.2).
+
 1.4.0
   More performance, less risk of the 65k crash, and self-repairing respawns
     The mod checks for a newer version on each launch and names it at the foot of the MCM page and in a daily PDA message.
