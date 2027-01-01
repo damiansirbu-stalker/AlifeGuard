@@ -326,7 +326,7 @@ The squad stays in SIMBOARD, `already_spawned` stays untouched, and there is no 
 
 Total: ~8 luabind per creature, ~1-6 per squad, 1 per non-creature.
 The walk covers every online object with a script binder, from `db.storage` (`xcreature.iterate_online()`), not the full `gameobjects_registry`.
-On anomaly-pc (2026-11-24) that was 474 objects against 1591 in the registry, and every creature is in it through its binder's `db.add_obj`. Most of the 474 are not creatures (physics objects, restrictors, anomalies), so classifying before the `alife_object` call saves that call on each.
+Every creature is in it through its binder's `db.add_obj`, and most of its objects are not creatures (physics objects, restrictors, anomalies), so classifying before the `alife_object` call saves that call on each.
 
 ### Why the all-objects walk, not a creature-only iterator
 
@@ -530,7 +530,6 @@ Vanilla's pass calls `clean_npc_inv` by bare name (`:58`), and a bare name resol
 
 `xobject.get_id_tier()` reads the alife object count in O(1) and names its tier: normal below 50000, pressure from 50000, critical from 58000, nil on an exe without `object_count`.
 - Pressure and critical set the scan cooldown to 0 for the cycle (`_get_cycle_cooldown_sec`), so every online stalker is trimmed each 30 s cycle until he sits at policy.
-  A census under the AlifePlus test driver (2026-11-30) grew the count from 25,434 to 31,854 in 15 minutes, with stalkers near the player reaching 200 items while they sat on the 12 game-hour cooldown.
 - Critical runs vanilla's offline clean under every Offline cleaner choice, and sends one PDA warning per session (`st_ag_id_critical`), independent of the cleanup `pda` toggle.
 - The tier is read once per scan cycle and once per frame inside vanilla's single-frame pass, never on its own timer.
 
