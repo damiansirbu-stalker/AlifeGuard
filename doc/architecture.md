@@ -211,7 +211,7 @@ Two consequences:
 A periodic pass first builds a live-count map, then repairs three invariant violations on each entry of every `smart.already_spawned`.
 
 The live count `live[respawn_point_id][prop]` is one walk over `xsquad.iterate_squads()`, counting squads by their `respawn_point_id` and `respawn_point_prop_section`.
-That pair identifies exactly the squads `already_spawned[prop].num` is meant to count, set by `try_respawn` in `smart_terrain.script` and never cleared.
+That pair identifies exactly the squads `already_spawned[prop].num` is meant to count, set by `try_respawn` in `smart_terrain.script` and left set from then on.
 It is saved across reload, so it is the counter's intended value for a corrupt entry.
 
 | Case | Detection | Fix |
@@ -282,7 +282,7 @@ A cull that outlasts the next scan pass defers the next cull until it finishes.
 The offline guard is decoupled from the online guard.
 `density_trigger` (when a region is overcrowded) and `density_target` (what to thin it to) are absolute body counts, not derived from the online `max`.
 Target can go as low as 0 to strip a region to lone commanders, so offline can be culled harder than the online cap if wanted.
-A target above the trigger is clamped to the trigger. The offline pass reads none of the online guard's keys.
+A target above the trigger is clamped to the trigger. The offline pass and the online guard read separate keys.
 
 ### Release path (offline)
 
@@ -365,7 +365,7 @@ Their stock is trade stock managed by the trade flow. Neither reaches `apply_pol
 A death-time hook (wrapping `death_manager.keep_item`) only runs when an NPC dies. Three failure modes are missed:
 
 1. **Long-lived NPCs never trim**. The population that survives is the population that hoards.
-   Hundreds of random online stalkers (gulag survivors, generic patrols) keep looting corpses they walk over and never die.
+   Hundreds of random online stalkers (gulag survivors, generic patrols) keep looting corpses they walk over and live on.
    Death-time only catches NPCs that die, so the survivors drive save bloat and steady performance drag indefinitely.
    Companions, story NPCs, and named characters are filtered at the scheduler through `xcreature.is_unscriptable`.
    Service NPCs are skipped by role (`xsmart.get_npc_roles`), so the hoarding problem `apply_policy` addresses is the random long-lived population only.
@@ -503,7 +503,7 @@ No persistence. The cooldown table is not saved, so on game load every NPC is fr
 | Anti-loot addons (`311- NPC Stop Looting Dead Bodies`, `BoltBeGone`, equivalents) | Anti-loot addons Inventory Guard replaces. Disable. They were created to work around two costs of vanilla looting (jackpot kills, 65k alife-ID cap) by blocking or rewriting the corpse-loot path. Inventory Guard bounds the cause, so the workarounds are no longer needed. |
 | Jabbers' "Weapons Drop on bodies" 134 | No conflict. They patch `death_manager.keep_item` and we do not touch that seam. The scanner releases from online inventories, and their wrap fires at death on whatever the scanner left behind. |
 | Ish's BoltBeGone in Nitpicker's Modpack 124 | Same as Jabbers'. No conflict. |
-| Unscriptable NPCs (`xcreature.is_unscriptable`) | Skipped at scheduler level for the trim pass. Covers story characters (Strider, Magpie, Sidorovich) via engine story_id, companions via `npcx_is_companion` info-portion, named NPCs (traders, medics, mechanics, guides, guards, bodyguards, leaders, quest-givers) via `xdata.unscriptable_npcs`, and members of story squads. These NPCs have scripted identities the rest of the game depends on, so trimming their inventories risks breaking quest scripts. Service NPCs (`xsmart.get_npc_roles` non-empty) are rejected by their own gate before this one: their stock is trade stock managed by the trade flow, never trimmed. |
+| Unscriptable NPCs (`xcreature.is_unscriptable`) | Skipped at scheduler level for the trim pass. Covers story characters (Strider, Magpie, Sidorovich) via engine story_id, companions via `npcx_is_companion` info-portion, named NPCs (traders, medics, mechanics, guides, guards, bodyguards, leaders, quest-givers) via `xdata.unscriptable_npcs`, and members of story squads. These NPCs have scripted identities the rest of the game depends on, so trimming their inventories risks breaking quest scripts. Service NPCs (`xsmart.get_npc_roles` non-empty) are rejected by their own gate before this one: their stock is trade stock managed by the trade flow, which this pass leaves whole. |
 | Untouchables (`xinventory.get_section_category(sec) == "untouchable"`) | Never released regardless of category. Covers quest items (`quest_item=1` or `kind=i_quest`), animation props (`anim_item=1`), and sections in `xr_corpse_detection.ltx [ignore_sections]`. Resolved once per section by xinventory and cached. |
 
 ### Offline cleaner

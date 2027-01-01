@@ -39,7 +39,7 @@ Collaborations:
 
 [ Hero image: alifeguard-hero.gif - the population stays in check ]
 
-My work is free and open source, ships in most modpacks, and integrates with established projects.
+My work is free and open source, comes in most modpacks, and integrates with established projects.
 An organized group copies my work, defames, impersonates and review-bombs me across platforms.
 You can help with a review, a rating, a proper bug report, or a coffee on Ko-fi: https://ko-fi.com/damiansirbu
 
@@ -107,7 +107,7 @@ A newer version shows at the foot of its MCM page. Check for updates at launch i
 GitHub sees your IP address and the names of the mods it checks. Each request carries only the mod's name and the word xlibs, with no save data, settings or player name.
 
 Compatibility:
-Depends only on xlibs. Install and uninstall mid-save work. Tested: Anomaly 1.5.3, GAMMA, EFP, Zona, Forgotten Zone.
+Needs xlibs only. Add or remove mid-save. Tested: Anomaly 1.5.3, GAMMA, EFP, Zona, Forgotten Zone.
 Drop:
 - Grok's Dynamic Despawner - it releases the population AlifeGuard owns and deletes task stalkers.
   Its releases can push a spawn count negative, and that smart terrain then spawns without end.
@@ -119,7 +119,7 @@ Avoid:
 - NPC Stop Looting Dead Bodies, and any anti-loot mod - they block NPC looting.
 Coexists:
 - AlifePlus, Warfare, Guards Spawner - their scripted squads are protected, so AlifeGuard thins them last and never breaks up a squad that another mod owns.
-Everything else coexists, as long as it extends X-Ray and Anomaly and never overrides them.
+Everything else coexists, as long as it extends X-Ray and Anomaly and leaves their files in place.
 
 Known issue:
 A rare crash on entity release (Perform_reject assertion). This is an engine-level fault in X-Ray inventory parent tracking, present in all population mods, with no script-side fix.
@@ -144,7 +144,7 @@ Altogolik provided support, ideas, and source materials.
 
 Usage and License:
   Modpacks: allowed and encouraged. Keep the readme and license files.
-  Addons, patches, integrations: allowed. Credit "AlifeGuard by Damian Sirbu" visibly on your mod page.
+  Addons, patches and integrations are allowed with visible credit.
   Reproducing the implementation in other software: not allowed, even with credit.
   The full license is in the LICENSE file and on GitHub.
 
