@@ -13,6 +13,7 @@
       The modded exes from 2026.12.19 carry X-Ray's fix, and older stable ones, 2026.11.27 included, can crash.
 
   MCM
+    - Fixed the reset to defaults being undone by the next Accept when an option was edited and left unapplied before it (needs xlibs 1.10.2).
     - Fixed a changed MCM option taking effect only at the next change in the parts of the mod that react to it at once (needs xlibs 1.10.2).
 
 1.4.0
